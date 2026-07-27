@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { studentActivityAccess, teacherDashboardAccess } from "./entitlementService";
+import { freeActivityFallbacks, studentActivityAccess, teacherDashboardAccess } from "./entitlementService";
 import type { SubscriptionRecord, UserProfile } from "../types";
 
 const freeStudent: UserProfile = {
@@ -30,6 +30,13 @@ describe("entitlementService", () => {
   it("allows free students into two extra signed-in activities", () => {
     expect(studentActivityAccess(freeStudent, "rhymes")).toBe("allowed");
     expect(studentActivityAccess(freeStudent, "soundSort")).toBe("allowed");
+  });
+
+  it("names the signed-in fallback activities instead of implying a redirect to an unknown activity", () => {
+    expect(freeActivityFallbacks()).toEqual([
+      { view: "rhymes", label: "Try Rhymes (free)" },
+      { view: "soundSort", label: "Try Sounds (free)" }
+    ]);
   });
 
   it("locks later activities until Family Plus is active", () => {

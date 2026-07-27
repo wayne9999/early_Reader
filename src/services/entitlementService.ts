@@ -10,6 +10,13 @@ const paidStudentActivityViews = new Set<AppView>([
   "voiceQuest"
 ]);
 
+export function freeActivityFallbacks(): Array<{ view: AppView; label: string }> {
+  return [
+    { view: "rhymes", label: "Try Rhymes (free)" },
+    { view: "soundSort", label: "Try Sounds (free)" }
+  ];
+}
+
 export function isPaidFamilyProfile(profile: UserProfile | null, subscription?: SubscriptionRecord | null) {
   return profile?.role === "student" && (
     hasActiveFamilyPlus(subscription ?? null)
