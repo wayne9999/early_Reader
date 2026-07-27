@@ -29,7 +29,7 @@ import {
   type AppRouteState
 } from "./services/appRoutes";
 import { billingConfig, isStripeLinkCompatible } from "./services/billingConfig";
-import { paidStudentActivitiesDescription, studentActivityAccess, teacherDashboardAccess } from "./services/entitlementService";
+import { freeActivityFallbacks, paidStudentActivitiesDescription, studentActivityAccess, teacherDashboardAccess } from "./services/entitlementService";
 import { defaultProgress, loadProgress, saveProgress } from "./services/progressRepository";
 import { trackProductEvent } from "./services/productAnalytics";
 import { clearSignupIntent, loadSignupIntent, saveSignupIntent } from "./services/signupIntent";
@@ -539,9 +539,16 @@ export function RootApp() {
             </p>
             <div className="subscription-actions">
               <UpgradeCheckoutButton tier={activityUpgradeTier} label={`Start ${activityUpgradeName}`} />
-              <button className="secondary-button" type="button" onClick={() => navigateToView("rhymes")}>
-                Use free activities
-              </button>
+              {freeActivityFallbacks().map((activity) => (
+                <button
+                  className="secondary-button"
+                  key={activity.view}
+                  type="button"
+                  onClick={() => navigateToView(activity.view)}
+                >
+                  {activity.label}
+                </button>
+              ))}
             </div>
           </article>
         );
