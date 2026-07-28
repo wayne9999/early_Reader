@@ -72,6 +72,18 @@ describe("appRoutes", () => {
     expect(homeViewForRole("student")).toBe("reading");
   });
 
+  it("lets only a server-verified super admin enter every role workspace", () => {
+    const superAdminProfile: UserProfile = {
+      ...studentProfile,
+      isSuperAdmin: true
+    };
+
+    expect(canAccessView(superAdminProfile, "progress")).toBe(true);
+    expect(canAccessView(superAdminProfile, "findTeacher")).toBe(true);
+    expect(canAccessView(superAdminProfile, "teacher")).toBe(true);
+    expect(canAccessView(superAdminProfile, "voiceQuest")).toBe(true);
+  });
+
   it("stores only protected pending auth routes", () => {
     savePendingAuthView("teacher");
 

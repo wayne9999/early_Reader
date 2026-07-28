@@ -18,7 +18,7 @@ export function freeActivityFallbacks(): Array<{ view: AppView; label: string }>
 }
 
 export function isPaidFamilyProfile(profile: UserProfile | null, subscription?: SubscriptionRecord | null) {
-  return profile?.role === "student" && (
+  return profile?.isSuperAdmin === true || profile?.role === "student" && (
     hasActiveFamilyPlus(subscription ?? null)
     || (subscription?.source === "demo" && profile.subscriptionTier === "familyPlus" && profile.subscriptionStatus === "active")
   );
@@ -33,7 +33,7 @@ export function studentActivityAccess(profile: UserProfile | null, view: AppView
     return "locked" as const;
   }
 
-  if (profile.role === "admin") {
+  if (profile.isSuperAdmin || profile.role === "admin") {
     return "allowed" as const;
   }
 
@@ -61,7 +61,7 @@ export function teacherDashboardAccess(profile: UserProfile | null, subscription
     return "locked" as const;
   }
 
-  if (profile.role === "admin") {
+  if (profile.isSuperAdmin || profile.role === "admin") {
     return "allowed" as const;
   }
 

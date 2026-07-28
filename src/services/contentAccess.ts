@@ -16,7 +16,7 @@ export function contentAccessTier(
   profile?: UserProfile | null,
   subscription?: SubscriptionRecord | null
 ): ContentAccessTier {
-  if (profile?.role === "admin") {
+  if (profile?.isSuperAdmin || profile?.role === "admin") {
     return "paid";
   }
 

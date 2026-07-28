@@ -108,7 +108,16 @@ const teacherNavGroups: NavGroup[] = [
 
 const adminNavGroups: NavGroup[] = [
   { title: "Start", items: [{ id: "home", label: "Home", icon: "R" }], defaultOpen: true },
-  { title: "Workspace", items: [{ id: "teacher", label: "Admin View", icon: "^" }], defaultOpen: true },
+  {
+    title: "Workspace",
+    items: [
+      { id: "teacher", label: "Admin View", icon: "^" },
+      { id: "progress", label: "Student View", icon: "S" },
+      { id: "findTeacher", label: "Find Teacher", icon: "T" }
+    ],
+    defaultOpen: true
+  },
+  { title: "Activities", items: activityNavItems, defaultOpen: true },
   {
     title: "Help",
     items: [
@@ -183,6 +192,31 @@ function RoleIndicator({ role }: { role: UserRole }) {
   );
 }
 
+function SuperAdminRoleSwitcher({
+  role,
+  onChange
+}: {
+  role: UserRole;
+  onChange: (role: UserRole) => void;
+}) {
+  return (
+    <section className="super-admin-switcher" aria-labelledby="super-admin-switcher-title">
+      <div>
+        <strong id="super-admin-switcher-title">God mode</strong>
+        <small>Private QA access</small>
+      </div>
+      <label>
+        Test as
+        <select value={role} onChange={(event) => onChange(event.target.value as UserRole)}>
+          <option value="student">Student</option>
+          <option value="teacher">Teacher</option>
+          <option value="admin">Admin</option>
+        </select>
+      </label>
+    </section>
+  );
+}
+
 function AccountStatusIndicator({ user }: { user: AppUser | null }) {
   if (!user) {
     return (
@@ -219,13 +253,29 @@ export function RootApp() {
   const [showSubscriptionPrompt, setShowSubscriptionPrompt] = useState(false);
   const [showWelcomeTour, setShowWelcomeTour] = useState(false);
   const [postSubscriptionView, setPostSubscriptionView] = useState<AppView | null>(null);
+  const [superAdminRole, setSuperAdminRole] = useState<UserRole>("admin");
+  const appProfile = useMemo<UserProfile | null>(() => {
+    if (!profile) {
+      return null;
+    }
+
+    if (!user?.isSuperAdmin) {
+      return profile;
+    }
+
+    return {
+      ...profile,
+      role: superAdminRole,
+      isSuperAdmin: true
+    };
+  }, [profile, superAdminRole, user?.isSuperAdmin]);
   const goalCompleted = Math.min(progress.completedToday, 3);
   const navGroups =
-    profile?.role === "admin"
+    appProfile?.role === "admin"
       ? adminNavGroups
-      : profile?.role === "teacher"
+      : appProfile?.role === "teacher"
         ? teacherNavGroups
-        : profile?.role === "student"
+        : appProfile?.role === "student"
           ? studentNavGroups
           : publicNavGroups;
   const currentView = routeState.view;
@@ -251,6 +301,16 @@ export function RootApp() {
     setRouteState(parseAppRoute(nextHash));
     setIsMenuOpen(false);
   }, []);
+
+  const changeSuperAdminRole = useCallback((role: UserRole) => {
+    if (!user?.isSuperAdmin) {
+      return;
+    }
+
+    setSuperAdminRole(role);
+    window.sessionStorage.setItem(`readnest-super-admin-role-${user.id}`, role);
+    navigateToView(homeViewForRole(role));
+  }, [navigateToView, user]);
 
   const beginSubscriptionIntent = useCallback((tier: SubscriptionTierId) => {
     const path = signupPathForSubscriptionTier(tier);
@@ -300,6 +360,16 @@ export function RootApp() {
     return () => {
       isMounted = false;
     };
+  }, [user]);
+
+  useEffect(() => {
+    if (!user?.isSuperAdmin) {
+      setSuperAdminRole("admin");
+      return;
+    }
+
+    const savedRole = window.sessionStorage.getItem(`readnest-super-admin-role-${user.id}`);
+    setSuperAdminRole(savedRole === "student" || savedRole === "teacher" || savedRole === "admin" ? savedRole : "admin");
   }, [user]);
 
   useEffect(() => {
@@ -391,8 +461,8 @@ export function RootApp() {
       return;
     }
 
-    if (user && profile && requestedAuthView) {
-      const nextView = canAccessView(profile, requestedAuthView) ? requestedAuthView : homeViewForRole(profile.role);
+    if (user && appProfile && requestedAuthView) {
+      const nextView = canAccessView(appProfile, requestedAuthView) ? requestedAuthView : homeViewForRole(appProfile.role);
 
       clearPendingAuthView();
       setPendingAuthView(null);
@@ -402,8 +472,8 @@ export function RootApp() {
       return;
     }
 
-    if (user && profile && pendingAuthView) {
-      const nextView = canAccessView(profile, pendingAuthView) ? pendingAuthView : homeViewForRole(profile.role);
+    if (user && appProfile && pendingAuthView) {
+      const nextView = canAccessView(appProfile, pendingAuthView) ? pendingAuthView : homeViewForRole(appProfile.role);
 
       clearPendingAuthView();
       setPendingAuthView(null);
@@ -411,10 +481,10 @@ export function RootApp() {
       return;
     }
 
-    if (user && profile && !canAccessView(profile, currentView)) {
-      navigateToView(homeViewForRole(profile.role), { replace: true });
+    if (user && appProfile && !canAccessView(appProfile, currentView)) {
+      navigateToView(homeViewForRole(appProfile.role), { replace: true });
     }
-  }, [currentView, isAuthLoading, isProfileLoading, navigateToView, pendingAuthView, profile, requestedAuthView, user]);
+  }, [appProfile, currentView, isAuthLoading, isProfileLoading, navigateToView, pendingAuthView, requestedAuthView, user]);
 
   const view = useMemo(() => {
     if (isAuthLoading || isProgressLoading || isProfileLoading || isSubscriptionLoading) {
@@ -499,7 +569,7 @@ export function RootApp() {
       );
     }
 
-    if (profile && !canAccessView(profile, currentView)) {
+    if (appProfile && !canAccessView(appProfile, currentView)) {
       return (
         <article className="practice-panel">
           <p className="eyebrow">Opening workspace</p>
@@ -513,7 +583,7 @@ export function RootApp() {
     }
 
     if (currentView === "memory") {
-      return <MemoryGame progress={progress} user={user} profile={profile} subscription={subscription} onProgressChange={handleProgressChange} />;
+      return <MemoryGame progress={progress} user={user} profile={appProfile} subscription={subscription} onProgressChange={handleProgressChange} />;
     }
 
     if (
@@ -525,9 +595,9 @@ export function RootApp() {
       currentView === "echoReader" ||
       currentView === "voiceQuest"
     ) {
-      if (studentActivityAccess(profile, currentView, subscription) === "locked") {
-        const activityUpgradeTier = profile?.role === "teacher" ? "teacherPro" : "familyPlus";
-        const activityUpgradeName = profile?.role === "teacher" ? "Teacher Pro" : "Family Plus";
+      if (studentActivityAccess(appProfile, currentView, subscription) === "locked") {
+        const activityUpgradeTier = appProfile?.role === "teacher" ? "teacherPro" : "familyPlus";
+        const activityUpgradeName = appProfile?.role === "teacher" ? "Teacher Pro" : "Family Plus";
 
         return (
           <article className="practice-panel subscription-prompt">
@@ -535,7 +605,7 @@ export function RootApp() {
             <h2>Unlock the next layer of practice</h2>
             <p className="helper-text">
               This activity is part of the paid path. {activityUpgradeName} unlocks {paidStudentActivitiesDescription()}
-              {profile?.role === "teacher" ? " for teacher review and student support." : " for students."}
+              {appProfile?.role === "teacher" ? " for teacher review and student support." : " for students."}
             </p>
             <div className="subscription-actions">
               <UpgradeCheckoutButton tier={activityUpgradeTier} label={`Start ${activityUpgradeName}`} />
@@ -559,7 +629,7 @@ export function RootApp() {
           activityId={currentView}
           progress={progress}
           user={user}
-          profile={profile}
+          profile={appProfile}
           subscription={subscription}
           onProgressChange={handleProgressChange}
         />
@@ -567,11 +637,11 @@ export function RootApp() {
     }
 
     if (currentView === "progress") {
-      return <ProgressDashboard progress={progress} user={user} profile={profile} onProgressChange={handleProgressChange} />;
+      return <ProgressDashboard progress={progress} user={user} profile={appProfile} onProgressChange={handleProgressChange} />;
     }
 
     if (currentView === "teacher") {
-      if (teacherDashboardAccess(profile, subscription) === "locked") {
+      if (teacherDashboardAccess(appProfile, subscription) === "locked") {
         return (
           <article className="practice-panel subscription-prompt">
             <p className="eyebrow">Teacher insight workspace</p>
@@ -590,11 +660,11 @@ export function RootApp() {
         );
       }
 
-      return <TeacherDashboard progress={progress} user={user} profile={profile} />;
+      return <TeacherDashboard progress={progress} user={user} profile={appProfile} />;
     }
 
-    if (currentView === "findTeacher" && profile?.role === "student") {
-      return <FindTeacher progress={progress} user={user} profile={profile} />;
+    if (currentView === "findTeacher" && appProfile?.role === "student") {
+      return <FindTeacher progress={progress} user={user} profile={appProfile} />;
     }
 
     if (currentView === "donate") {
@@ -602,7 +672,7 @@ export function RootApp() {
     }
 
     if (currentView === "support") {
-      return <SupportPage onSubscriptionIntent={beginSubscriptionIntent} profile={profile} user={user} />;
+      return <SupportPage onSubscriptionIntent={beginSubscriptionIntent} profile={appProfile} user={user} />;
     }
 
     if (
@@ -619,8 +689,8 @@ export function RootApp() {
     if (currentView === "account") {
       return (
         <>
-          {profile ? (
-            <SubscriptionManagement profile={profile} subscription={subscription} onRefresh={refreshSubscription} />
+          {appProfile ? (
+            <SubscriptionManagement profile={appProfile} subscription={subscription} onRefresh={refreshSubscription} />
           ) : null}
           <SignInPanel
             preferredSignupPath={signupIntent}
@@ -636,13 +706,14 @@ export function RootApp() {
       <ReadingPractice
         progress={progress}
         user={user}
-        profile={profile}
+        profile={appProfile}
         subscription={subscription}
         onProgressChange={handleProgressChange}
         onNextActivity={navigateToView}
       />
     );
   }, [
+    appProfile,
     currentView,
     isAuthLoading,
     isProfileLoading,
@@ -696,10 +767,14 @@ export function RootApp() {
             <h1>ReadNest</h1>
             <div className="identity-stack">
               <AccountStatusIndicator user={user} />
-              {profile ? <RoleIndicator role={profile.role} /> : null}
+              {appProfile ? <RoleIndicator role={appProfile.role} /> : null}
             </div>
           </div>
         </div>
+
+        {user?.isSuperAdmin && appProfile ? (
+          <SuperAdminRoleSwitcher role={appProfile.role} onChange={changeSuperAdminRole} />
+        ) : null}
 
         {!user ? (
           <div className="sidebar-auth-actions" aria-label="Account shortcuts">
@@ -786,7 +861,7 @@ export function RootApp() {
           {view}
         </section>
         {profile && showWelcomeTour && !showSubscriptionPrompt ? (
-          <OnboardingTour profile={profile} onClose={closeWelcomeTour} onNavigate={navigateToView} />
+          <OnboardingTour profile={appProfile ?? profile} onClose={closeWelcomeTour} onNavigate={navigateToView} />
         ) : null}
         <footer className="site-footer" aria-label="Legal and support links">
           {legalNavItems.map((item) => (
