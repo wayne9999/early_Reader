@@ -14,6 +14,7 @@ describe("Firebase backend contract", () => {
 
   it("provisions super admins only through verified Firebase identities", () => {
     expect(superAdminScript).toContain("getUserByEmail");
+    expect(superAdminScript).toContain("READNEST_SUPER_ADMIN_CREATE_MISSING");
     expect(superAdminScript).toContain("account.emailVerified");
     expect(superAdminScript).toContain("setCustomUserClaims");
     expect(superAdminScript).not.toContain("sk_");

@@ -5,6 +5,7 @@ import { FieldValue, getFirestore } from "firebase-admin/firestore";
 const projectId = process.env.FIREBASE_PROJECT_ID?.trim();
 const email = process.env.READNEST_SUPER_ADMIN_EMAIL?.trim().toLowerCase();
 const action = process.env.READNEST_SUPER_ADMIN_ACTION === "revoke" ? "revoke" : "grant";
+const createMissing = process.env.READNEST_SUPER_ADMIN_CREATE_MISSING === "true";
 
 if (!projectId || !email) {
   throw new Error("FIREBASE_PROJECT_ID and READNEST_SUPER_ADMIN_EMAIL are required.");
@@ -15,7 +16,21 @@ initializeApp({
   projectId
 });
 
-const account = await getAuth().getUserByEmail(email);
+let account;
+
+try {
+  account = await getAuth().getUserByEmail(email);
+} catch (error) {
+  if (error?.code !== "auth/user-not-found" || !createMissing || action !== "grant") {
+    throw error;
+  }
+
+  account = await getAuth().createUser({
+    email,
+    emailVerified: true,
+    displayName: "ReadNest QA Admin"
+  });
+}
 
 if (!account.emailVerified) {
   throw new Error("Refusing to change super-admin access for an unverified Firebase email.");

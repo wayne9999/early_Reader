@@ -31,6 +31,7 @@ jobs:
       FIREBASE_PROJECT_ID: ${{ vars.DEV_FIREBASE_PROJECT_ID }}
       READNEST_SUPER_ADMIN_EMAIL: waynebaker19@gmail.com
       READNEST_SUPER_ADMIN_ACTION: ${{ inputs.action }}
+      READNEST_SUPER_ADMIN_CREATE_MISSING: "true"
     steps:
       - uses: actions/checkout@v4
       - uses: google-github-actions/auth@v2
