@@ -1,6 +1,6 @@
 # ReadNest Parent Growth and Architecture Hardening Design
 
-**Status:** Approved direction, written design pending owner review
+**Status:** Approved
 
 **Date:** 2026-07-28
 
