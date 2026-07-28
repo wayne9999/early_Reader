@@ -33,6 +33,7 @@ describe("Firebase backend contract", () => {
     expect(developmentWebWorkflow).toContain("Load development Firebase web configuration");
     expect(developmentWebWorkflow).toContain("firebase.googleapis.com/v1beta1/projects/${FIREBASE_PROJECT_ID}/webApps");
     expect(developmentWebWorkflow).toContain('"ReadNest Development Web"');
+    expect(developmentWebWorkflow).toContain('${app_name}/config');
     expect(developmentWebWorkflow).toContain('echo "VITE_FIREBASE_API_KEY=');
     expect(developmentWebWorkflow).not.toContain("VITE_FIREBASE_API_KEY: ${{ vars.DEV_VITE_FIREBASE_API_KEY }}");
   });

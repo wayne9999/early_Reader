@@ -71,7 +71,7 @@ jobs:
           fi
           sdk_json="$(curl --fail --silent --show-error \
             --header "Authorization: Bearer ${access_token}" \
-            "https://firebase.googleapis.com/v1beta1/${app_name}/sdkConfig")"
+            "https://firebase.googleapis.com/v1beta1/${app_name}/config")"
           {
             echo "VITE_FIREBASE_API_KEY=$(jq -r '.apiKey // empty' <<< "$sdk_json")"
             echo "VITE_FIREBASE_AUTH_DOMAIN=$(jq -r '.authDomain // empty' <<< "$sdk_json")"
