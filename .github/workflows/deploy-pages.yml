@@ -39,8 +39,35 @@ jobs:
             "https://firebase.googleapis.com/v1beta1/projects/${FIREBASE_PROJECT_ID}/webApps")"
           app_name="$(jq -r '.apps[0].name // empty' <<< "$apps_json")"
           if [[ -z "$app_name" ]]; then
-            echo "No Firebase web app exists in ${FIREBASE_PROJECT_ID}."
-            exit 1
+            create_json="$(curl --fail --silent --show-error \
+              --request POST \
+              --header "Authorization: Bearer ${access_token}" \
+              --header "Content-Type: application/json" \
+              --data '{"displayName":"ReadNest Development Web"}' \
+              "https://firebase.googleapis.com/v1beta1/projects/${FIREBASE_PROJECT_ID}/webApps")"
+            operation_name="$(jq -r '.name // empty' <<< "$create_json")"
+            if [[ -z "$operation_name" ]]; then
+              echo "Firebase did not return a web-app creation operation."
+              exit 1
+            fi
+            for attempt in {1..30}; do
+              operation_json="$(curl --fail --silent --show-error \
+                --header "Authorization: Bearer ${access_token}" \
+                "https://firebase.googleapis.com/v1beta1/${operation_name}")"
+              if [[ "$(jq -r '.done // false' <<< "$operation_json")" == "true" ]]; then
+                if [[ "$(jq -r '.error.message // empty' <<< "$operation_json")" != "" ]]; then
+                  jq -r '.error.message' <<< "$operation_json"
+                  exit 1
+                fi
+                app_name="$(jq -r '.response.name // empty' <<< "$operation_json")"
+                break
+              fi
+              sleep 2
+            done
+            if [[ -z "$app_name" ]]; then
+              echo "Timed out waiting for Firebase web-app creation."
+              exit 1
+            fi
           fi
           sdk_json="$(curl --fail --silent --show-error \
             --header "Authorization: Bearer ${access_token}" \
