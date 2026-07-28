@@ -181,7 +181,7 @@ jobs:
         if: ${{ (inputs.target == 'functions' || inputs.target == 'all') && !inputs.include_scheduler }}
         run: >
           firebase deploy
-          --only functions:stripeWebhookTest,functions:createBillingPortalSessionTest,functions:createCheckoutSessionTest,functions:claimPlacementStudent,functions:updateTeacherAssignmentStatus,functions:createLearningRecommendation,functions:requestStudentInsight,functions:submitSupportCase,functions:updateLearningCoachState,functions:createActivityVoiceClip,functions:processAiAnalysisJob,functions:processSupportCase
+          --only functions:stripeWebhookTest,functions:createBillingPortalSessionTest,functions:createCheckoutSessionTest,functions:claimPlacementStudent,functions:updateTeacherAssignmentStatus,functions:acceptTeacherInvite,functions:createLearningRecommendation,functions:requestStudentInsight,functions:submitSupportCase,functions:fulfillDataDeletion,functions:updateLearningCoachState,functions:createActivityVoiceClip,functions:processAiAnalysisJob,functions:processSupportCase
           --project "$FIREBASE_PROJECT_ID"
           --non-interactive
           --force
@@ -190,7 +190,7 @@ jobs:
         if: ${{ (inputs.target == 'functions' || inputs.target == 'all') && inputs.include_scheduler }}
         run: >
           firebase deploy
-          --only functions:stripeWebhookTest,functions:createBillingPortalSessionTest,functions:createCheckoutSessionTest,functions:claimPlacementStudent,functions:updateTeacherAssignmentStatus,functions:createLearningRecommendation,functions:requestStudentInsight,functions:submitSupportCase,functions:updateLearningCoachState,functions:createActivityVoiceClip,functions:processAiAnalysisJob,functions:processSupportCase,functions:enqueueDailyInsightJobs
+          --only functions:stripeWebhookTest,functions:createBillingPortalSessionTest,functions:createCheckoutSessionTest,functions:claimPlacementStudent,functions:updateTeacherAssignmentStatus,functions:acceptTeacherInvite,functions:createLearningRecommendation,functions:requestStudentInsight,functions:submitSupportCase,functions:fulfillDataDeletion,functions:updateLearningCoachState,functions:createActivityVoiceClip,functions:processAiAnalysisJob,functions:processSupportCase,functions:enqueueDailyInsightJobs
           --project "$FIREBASE_PROJECT_ID"
           --non-interactive
           --force

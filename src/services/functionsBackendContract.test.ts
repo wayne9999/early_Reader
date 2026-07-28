@@ -3,6 +3,8 @@ import { describe, expect, it } from "vitest";
 
 const functionsSource = readFileSync("functions/src/index.ts", "utf8");
 const superAdminScript = readFileSync("functions/scripts/set-super-admin.mjs", "utf8");
+const developmentDeployWorkflow = readFileSync(".github/workflows/deploy-firebase.yml", "utf8");
+const productionDeployWorkflow = readFileSync(".github/workflows/deploy-production-backend.yml", "utf8");
 
 describe("Firebase backend contract", () => {
   it("uses the server-issued super admin claim for elevated backend operations", () => {
@@ -16,6 +18,13 @@ describe("Firebase backend contract", () => {
     expect(superAdminScript).toContain("setCustomUserClaims");
     expect(superAdminScript).not.toContain("sk_");
     expect(superAdminScript).not.toContain("private_key");
+  });
+
+  it("deploys every callable whose authorization recognizes super admin access", () => {
+    for (const workflow of [developmentDeployWorkflow, productionDeployWorkflow]) {
+      expect(workflow).toContain("functions:acceptTeacherInvite");
+      expect(workflow).toContain("functions:fulfillDataDeletion");
+    }
   });
 
   it("enforces App Check by default in production", () => {

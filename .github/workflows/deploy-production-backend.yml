@@ -132,7 +132,7 @@ jobs:
         if: ${{ (inputs.target == 'functions' || inputs.target == 'all') && !inputs.include_scheduler }}
         run: >
           firebase deploy
-          --only functions:stripeWebhook,functions:createBillingPortalSession,functions:createCheckoutSession,functions:claimPlacementStudent,functions:updateTeacherAssignmentStatus,functions:createLearningRecommendation,functions:requestStudentInsight,functions:submitSupportCase,functions:updateLearningCoachState,functions:createActivityVoiceClip,functions:processAiAnalysisJob,functions:processSupportCase
+          --only functions:stripeWebhook,functions:createBillingPortalSession,functions:createCheckoutSession,functions:claimPlacementStudent,functions:updateTeacherAssignmentStatus,functions:acceptTeacherInvite,functions:createLearningRecommendation,functions:requestStudentInsight,functions:submitSupportCase,functions:fulfillDataDeletion,functions:updateLearningCoachState,functions:createActivityVoiceClip,functions:processAiAnalysisJob,functions:processSupportCase
           --project readnest-f9c67
           --non-interactive
           --force
@@ -141,7 +141,7 @@ jobs:
         if: ${{ (inputs.target == 'functions' || inputs.target == 'all') && inputs.include_scheduler }}
         run: >
           firebase deploy
-          --only functions:stripeWebhook,functions:createBillingPortalSession,functions:createCheckoutSession,functions:claimPlacementStudent,functions:updateTeacherAssignmentStatus,functions:createLearningRecommendation,functions:requestStudentInsight,functions:submitSupportCase,functions:updateLearningCoachState,functions:createActivityVoiceClip,functions:processAiAnalysisJob,functions:processSupportCase,functions:enqueueDailyInsightJobs
+          --only functions:stripeWebhook,functions:createBillingPortalSession,functions:createCheckoutSession,functions:claimPlacementStudent,functions:updateTeacherAssignmentStatus,functions:acceptTeacherInvite,functions:createLearningRecommendation,functions:requestStudentInsight,functions:submitSupportCase,functions:fulfillDataDeletion,functions:updateLearningCoachState,functions:createActivityVoiceClip,functions:processAiAnalysisJob,functions:processSupportCase,functions:enqueueDailyInsightJobs
           --project readnest-f9c67
           --non-interactive
           --force
