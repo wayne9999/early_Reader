@@ -5,6 +5,7 @@ const functionsSource = readFileSync("functions/src/index.ts", "utf8");
 const superAdminScript = readFileSync("functions/scripts/set-super-admin.mjs", "utf8");
 const developmentDeployWorkflow = readFileSync(".github/workflows/deploy-firebase.yml", "utf8");
 const productionDeployWorkflow = readFileSync(".github/workflows/deploy-production-backend.yml", "utf8");
+const developmentWebWorkflow = readFileSync(".github/workflows/deploy-pages.yml", "utf8");
 
 describe("Firebase backend contract", () => {
   it("uses the server-issued super admin claim for elevated backend operations", () => {
@@ -26,6 +27,13 @@ describe("Firebase backend contract", () => {
       expect(workflow).toContain("functions:acceptTeacherInvite");
       expect(workflow).toContain("functions:fulfillDataDeletion");
     }
+  });
+
+  it("loads development Firebase web config from the isolated project instead of blank variables", () => {
+    expect(developmentWebWorkflow).toContain("Load development Firebase web configuration");
+    expect(developmentWebWorkflow).toContain("firebase.googleapis.com/v1beta1/projects/${FIREBASE_PROJECT_ID}/webApps");
+    expect(developmentWebWorkflow).toContain('echo "VITE_FIREBASE_API_KEY=');
+    expect(developmentWebWorkflow).not.toContain("VITE_FIREBASE_API_KEY: ${{ vars.DEV_VITE_FIREBASE_API_KEY }}");
   });
 
   it("enforces App Check by default in production", () => {
