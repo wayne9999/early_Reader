@@ -63,6 +63,13 @@ describe("Firebase backend contract", () => {
     expect(developmentWebWorkflow).not.toContain("VITE_FIREBASE_API_KEY: ${{ vars.DEV_VITE_FIREBASE_API_KEY }}");
   });
 
+  it("uses disabled placeholders for live Stripe secrets in development", () => {
+    expect(developmentDeployWorkflow).toContain("Ensure disabled live Stripe secret placeholders");
+    expect(developmentDeployWorkflow).toContain("disabled_in_development");
+    expect(developmentDeployWorkflow).not.toContain("secrets.STRIPE_LIVE_SECRET_KEY");
+    expect(developmentDeployWorkflow).not.toContain("secrets.STRIPE_LIVE_WEBHOOK_SECRET");
+  });
+
   it("enforces App Check by default in production", () => {
     expect(functionsSource).toContain("const enforceAppCheck = process.env.READNEST_ENFORCE_APP_CHECK");
     expect(functionsSource).toContain(": isProductionEnvironment;");
