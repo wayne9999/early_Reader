@@ -22,6 +22,13 @@ describe("Firebase backend contract", () => {
     expect(superAdminScript).not.toContain("private_key");
   });
 
+  it("bootstraps a missing QA profile without replacing an existing profile", () => {
+    expect(superAdminScript).toContain('db.collection("users").doc(account.uid)');
+    expect(superAdminScript).toContain('action === "grant" && !profileSnapshot.exists');
+    expect(superAdminScript).toContain('role: "admin"');
+    expect(superAdminScript).not.toContain("profileRef.set({\n    ...profileSnapshot");
+  });
+
   it("deploys every callable whose authorization recognizes super admin access", () => {
     for (const workflow of [developmentDeployWorkflow, productionDeployWorkflow]) {
       expect(workflow).toContain("functions:acceptTeacherInvite");

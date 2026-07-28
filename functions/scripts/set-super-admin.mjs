@@ -47,7 +47,30 @@ if (action === "grant") {
 }
 
 await getAuth().setCustomUserClaims(account.uid, nextClaims);
-await getFirestore().collection("systemLogs").add({
+const db = getFirestore();
+const profileRef = db.collection("users").doc(account.uid);
+const profileSnapshot = await profileRef.get();
+let profileCreated = false;
+
+if (action === "grant" && !profileSnapshot.exists) {
+  await profileRef.set({
+    uid: account.uid,
+    role: "admin",
+    displayName: account.displayName ?? "ReadNest QA Admin",
+    email: account.email ?? email,
+    picture: account.photoURL ?? null,
+    subscriptionTier: "free",
+    subscriptionStatus: "free",
+    status: "active",
+    createdAt: FieldValue.serverTimestamp(),
+    updatedAt: FieldValue.serverTimestamp(),
+    createdBy: "github-actions-admin",
+    updatedBy: "github-actions-admin"
+  });
+  profileCreated = true;
+}
+
+await db.collection("systemLogs").add({
   service: "readnest-admin",
   environment: projectId,
   eventName: action === "grant" ? "super_admin_granted" : "super_admin_revoked",
@@ -57,7 +80,8 @@ await getFirestore().collection("systemLogs").add({
   resourceId: account.uid,
   metadata: {
     email,
-    emailVerified: true
+    emailVerified: true,
+    profileCreated
   },
   createdAt: FieldValue.serverTimestamp(),
   createdBy: "github-actions-admin"
@@ -75,5 +99,6 @@ console.log(JSON.stringify({
   uid: verified.uid,
   email: verified.email,
   emailVerified: verified.emailVerified,
-  superAdmin: enabled
+  superAdmin: enabled,
+  profileCreated
 }));
