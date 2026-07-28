@@ -38,6 +38,12 @@ describe("Firebase backend contract", () => {
 
   it("always exposes live billing functions to Firebase manifest discovery", () => {
     expect(functionsSource).toContain(
+      'const stripeLiveSecretKey = defineSecret("STRIPE_LIVE_SECRET_KEY");'
+    );
+    expect(functionsSource).toContain(
+      'const stripeLiveWebhookSecret = defineSecret("STRIPE_LIVE_WEBHOOK_SECRET");'
+    );
+    expect(functionsSource).toContain(
       "export const stripeWebhook = createStripeWebhook(liveBillingRuntime);"
     );
     expect(functionsSource).toContain(
@@ -55,6 +61,13 @@ describe("Firebase backend contract", () => {
     expect(developmentWebWorkflow).toContain('${app_name}/config');
     expect(developmentWebWorkflow).toContain('echo "VITE_FIREBASE_API_KEY=');
     expect(developmentWebWorkflow).not.toContain("VITE_FIREBASE_API_KEY: ${{ vars.DEV_VITE_FIREBASE_API_KEY }}");
+  });
+
+  it("uses disabled placeholders for live Stripe secrets in development", () => {
+    expect(developmentDeployWorkflow).toContain("Ensure disabled live Stripe secret placeholders");
+    expect(developmentDeployWorkflow).toContain("disabled_in_development");
+    expect(developmentDeployWorkflow).not.toContain("secrets.STRIPE_LIVE_SECRET_KEY");
+    expect(developmentDeployWorkflow).not.toContain("secrets.STRIPE_LIVE_WEBHOOK_SECRET");
   });
 
   it("enforces App Check by default in production", () => {
