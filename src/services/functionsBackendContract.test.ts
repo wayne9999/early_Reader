@@ -38,6 +38,12 @@ describe("Firebase backend contract", () => {
 
   it("always exposes live billing functions to Firebase manifest discovery", () => {
     expect(functionsSource).toContain(
+      'const stripeLiveSecretKey = defineSecret("STRIPE_LIVE_SECRET_KEY");'
+    );
+    expect(functionsSource).toContain(
+      'const stripeLiveWebhookSecret = defineSecret("STRIPE_LIVE_WEBHOOK_SECRET");'
+    );
+    expect(functionsSource).toContain(
       "export const stripeWebhook = createStripeWebhook(liveBillingRuntime);"
     );
     expect(functionsSource).toContain(
