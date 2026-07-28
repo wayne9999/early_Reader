@@ -50,6 +50,11 @@ type BillingRuntime = {
 };
 type AiJobRequestKind = "teacherRequested" | "scheduled" | "legacyRecommendation" | "thresholdTriggered";
 
+function hasSuperAdminClaim(request: { auth?: { token: unknown } | null }) {
+  const token = request.auth?.token as Record<string, unknown> | undefined;
+  return token?.superAdmin === true;
+}
+
 const defaultTeacherCapacity = 12;
 const learningCoachThresholdEvents = 8;
 const learningCoachCooldownMs = 12 * 60 * 60 * 1000;
@@ -433,7 +438,11 @@ async function isAssignedTeacher(teacherId: string, studentId: string) {
   return link.exists && link.data()?.status === "active";
 }
 
-async function assertCanRequestStudentInsight(requesterId: string, studentId: string) {
+async function assertCanRequestStudentInsight(requesterId: string, studentId: string, isSuperAdmin = false) {
+  if (isSuperAdmin) {
+    return;
+  }
+
   if (requesterId === studentId) {
     return;
   }
@@ -455,7 +464,11 @@ function subscriptionCollectionName() {
   return readnestEnvironment === "production" ? "subscriptions" : "testSubscriptions";
 }
 
-async function assertCanCreateVoiceClip(userId: string) {
+async function assertCanCreateVoiceClip(userId: string, isSuperAdmin = false) {
+  if (isSuperAdmin) {
+    return;
+  }
+
   const db = getFirestore();
   const [userDoc, subscriptionDoc] = await Promise.all([
     db.doc(`users/${userId}`).get(),
@@ -1055,11 +1068,11 @@ function createCheckoutFunction(runtime: BillingRuntime) {
         throw new HttpsError("failed-precondition", "Finish account setup before starting checkout.");
       }
 
-      if (requestedTier === "familyPlus" && role !== "student") {
+      if (requestedTier === "familyPlus" && role !== "student" && !hasSuperAdminClaim(request)) {
         throw new HttpsError("permission-denied", "Family Plus is only available for student or parent accounts.");
       }
 
-      if (requestedTier === "teacherPro" && role !== "teacher" && role !== "admin") {
+      if (requestedTier === "teacherPro" && role !== "teacher" && role !== "admin" && !hasSuperAdminClaim(request)) {
         throw new HttpsError("permission-denied", "Teacher Pro is only available for teacher accounts.");
       }
 
@@ -1306,11 +1319,11 @@ export const createCheckoutSessionLegacy = onCall(
       throw new HttpsError("failed-precondition", "Finish account setup before starting checkout.");
     }
 
-    if (requestedTier === "familyPlus" && role !== "student") {
+    if (requestedTier === "familyPlus" && role !== "student" && !hasSuperAdminClaim(request)) {
       throw new HttpsError("permission-denied", "Family Plus is only available for student or parent accounts.");
     }
 
-    if (requestedTier === "teacherPro" && role !== "teacher" && role !== "admin") {
+    if (requestedTier === "teacherPro" && role !== "teacher" && role !== "admin" && !hasSuperAdminClaim(request)) {
       throw new HttpsError("permission-denied", "Teacher Pro is only available for teacher accounts.");
     }
 
@@ -1442,7 +1455,7 @@ export const claimPlacementStudent = onCall(
       const teacherDirectory = teacherDirectoryDoc.data() ?? {};
       const role = teacher.role;
 
-      if (role !== "teacher" && role !== "admin") {
+      if (role !== "teacher" && role !== "admin" && !hasSuperAdminClaim(request)) {
         throw new HttpsError("permission-denied", "Only teacher accounts can claim unassigned students.");
       }
 
@@ -1570,7 +1583,7 @@ export const updateTeacherAssignmentStatus = onCall(
         throw new HttpsError("permission-denied", "This student request is not assigned to your teacher account.");
       }
 
-      if (teacher.role !== "teacher" && teacher.role !== "admin") {
+      if (teacher.role !== "teacher" && teacher.role !== "admin" && !hasSuperAdminClaim(request)) {
         throw new HttpsError("permission-denied", "Only teacher accounts can manage student requests.");
       }
 
@@ -1700,7 +1713,7 @@ export const acceptTeacherInvite = onCall(
     const studentDoc = await db.doc(`users/${studentId}`).get();
     const studentProfile = studentDoc.data() ?? {};
 
-    if (studentProfile.role !== "student") {
+    if (studentProfile.role !== "student" && !hasSuperAdminClaim(request)) {
       throw new HttpsError("permission-denied", "Only student accounts can accept a teacher invite.");
     }
 
@@ -1876,7 +1889,7 @@ export const requestStudentInsight = onCall(
       throw new HttpsError("failed-precondition", "Parent or teacher consent is required before AI-assisted recommendations.");
     }
 
-    await assertCanRequestStudentInsight(request.auth.uid, studentId);
+    await assertCanRequestStudentInsight(request.auth.uid, studentId, hasSuperAdminClaim(request));
     const jobId = await createAiAnalysisJob({
       studentId,
       requestedBy: request.auth.uid,
@@ -1960,7 +1973,7 @@ export const createActivityVoiceClip = onCall(
       maxAttempts: 20,
       windowMs: 60 * 60 * 1000
     });
-    await assertCanCreateVoiceClip(userId);
+    await assertCanCreateVoiceClip(userId, hasSuperAdminClaim(request));
 
     const apiKey = elevenLabsApiKey.value();
 
@@ -2124,7 +2137,7 @@ export const fulfillDataDeletion = onCall(
     const db = getFirestore();
     const requesterDoc = await db.doc(`users/${requesterId}`).get();
 
-    if (requesterDoc.data()?.role !== "admin") {
+    if (requesterDoc.data()?.role !== "admin" && !hasSuperAdminClaim(request)) {
       throw new HttpsError("permission-denied", "Only admin accounts can fulfill data deletion requests.");
     }
 

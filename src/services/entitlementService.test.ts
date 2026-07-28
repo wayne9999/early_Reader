@@ -85,4 +85,14 @@ describe("entitlementService", () => {
       teacherDashboardAccess(teacher, activeTeacherPro)
     ).toBe("allowed");
   });
+
+  it("allows a server-verified super admin to test every paid experience", () => {
+    const superAdminStudent: UserProfile = {
+      ...freeStudent,
+      isSuperAdmin: true
+    };
+
+    expect(studentActivityAccess(superAdminStudent, "voiceQuest")).toBe("allowed");
+    expect(teacherDashboardAccess(superAdminStudent)).toBe("allowed");
+  });
 });

@@ -213,6 +213,54 @@ button {
   color: #3c2540;
 }
 
+.super-admin-switcher {
+  display: grid;
+  gap: 10px;
+  margin: 14px 0 4px;
+  padding: 12px;
+  border: 2px solid rgba(255, 203, 71, 0.72);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.1);
+  color: white;
+}
+
+.super-admin-switcher > div,
+.super-admin-switcher label {
+  display: grid;
+  gap: 3px;
+}
+
+.super-admin-switcher strong,
+.super-admin-switcher label {
+  font-size: 0.78rem;
+  font-weight: 900;
+  text-transform: uppercase;
+}
+
+.super-admin-switcher small {
+  color: rgba(255, 255, 255, 0.7);
+  font-size: 0.7rem;
+  font-weight: 700;
+}
+
+.super-admin-switcher select {
+  width: 100%;
+  min-height: 44px;
+  margin-top: 4px;
+  padding: 8px 10px;
+  border: 2px solid rgba(255, 255, 255, 0.74);
+  border-radius: 6px;
+  background: white;
+  color: #20273a;
+  font: inherit;
+  font-weight: 800;
+}
+
+.super-admin-switcher select:focus-visible {
+  outline: 3px solid var(--gold);
+  outline-offset: 2px;
+}
+
 .eyebrow {
   margin: 0 0 6px;
   color: var(--blue-dark);

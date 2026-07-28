@@ -81,13 +81,14 @@ function friendlyFirebaseAuthError(error: unknown, provider: SocialProvider) {
   }
 }
 
-function toAppUser(user: User): AppUser {
+function toAppUser(user: User, isSuperAdmin = false): AppUser {
   return {
     id: user.uid,
     name: user.displayName ?? user.email ?? "Reader",
     email: user.email ?? undefined,
     picture: user.photoURL ?? undefined,
-    provider: user.providerData[0]?.providerId ?? "firebase"
+    provider: user.providerData[0]?.providerId ?? "firebase",
+    isSuperAdmin
   };
 }
 
@@ -102,9 +103,21 @@ export function FirebaseReadNestAuthProvider({ children }: PropsWithChildren) {
       return undefined;
     }
 
-    return onAuthStateChanged(runtime.auth, (firebaseUser) => {
-      setUser(firebaseUser ? toAppUser(firebaseUser) : null);
-      setIsLoading(false);
+    return onAuthStateChanged(runtime.auth, async (firebaseUser) => {
+      if (!firebaseUser) {
+        setUser(null);
+        setIsLoading(false);
+        return;
+      }
+
+      try {
+        const tokenResult = await firebaseUser.getIdTokenResult(true);
+        setUser(toAppUser(firebaseUser, tokenResult.claims.superAdmin === true));
+      } catch {
+        setUser(toAppUser(firebaseUser));
+      } finally {
+        setIsLoading(false);
+      }
     });
   }, [runtime]);
 

@@ -1,0 +1,72 @@
+name: Provision ReadNest Super Admin
+
+on:
+  workflow_dispatch:
+    inputs:
+      target:
+        description: Firebase environment
+        required: true
+        type: choice
+        options:
+          - development
+          - production
+      action:
+        description: Access change
+        required: true
+        default: grant
+        type: choice
+        options:
+          - grant
+          - revoke
+
+permissions:
+  contents: read
+
+jobs:
+  development:
+    if: ${{ inputs.target == 'development' }}
+    runs-on: ubuntu-latest
+    environment: development
+    env:
+      FIREBASE_PROJECT_ID: ${{ vars.DEV_FIREBASE_PROJECT_ID }}
+      READNEST_SUPER_ADMIN_EMAIL: waynebaker19@gmail.com
+      READNEST_SUPER_ADMIN_ACTION: ${{ inputs.action }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.READNEST_DEV_FIREBASE_SERVICE_ACCOUNT }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: functions/package-lock.json
+      - run: npm ci
+        working-directory: functions
+      - run: node scripts/set-super-admin.mjs
+        working-directory: functions
+
+  production:
+    if: ${{ inputs.target == 'production' }}
+    runs-on: ubuntu-latest
+    environment: production
+    env:
+      FIREBASE_PROJECT_ID: readnest-f9c67
+      READNEST_SUPER_ADMIN_EMAIL: waynebaker19@gmail.com
+      READNEST_SUPER_ADMIN_ACTION: ${{ inputs.action }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: production
+      - uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.READNEST_FIREBASE_SERVICE_ACCOUNT }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: functions/package-lock.json
+      - run: npm ci
+        working-directory: functions
+      - run: node scripts/set-super-admin.mjs
+        working-directory: functions

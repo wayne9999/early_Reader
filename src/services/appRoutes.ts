@@ -162,6 +162,10 @@ export function requiresAuthentication(view: AppView) {
 }
 
 export function canAccessView(profile: UserProfile, view: AppView) {
+  if (profile.isSuperAdmin) {
+    return true;
+  }
+
   return viewsByRole[profile.role].has(view);
 }
 

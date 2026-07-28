@@ -1,0 +1,64 @@
+import { applicationDefault, initializeApp } from "firebase-admin/app";
+import { getAuth } from "firebase-admin/auth";
+import { FieldValue, getFirestore } from "firebase-admin/firestore";
+
+const projectId = process.env.FIREBASE_PROJECT_ID?.trim();
+const email = process.env.READNEST_SUPER_ADMIN_EMAIL?.trim().toLowerCase();
+const action = process.env.READNEST_SUPER_ADMIN_ACTION === "revoke" ? "revoke" : "grant";
+
+if (!projectId || !email) {
+  throw new Error("FIREBASE_PROJECT_ID and READNEST_SUPER_ADMIN_EMAIL are required.");
+}
+
+initializeApp({
+  credential: applicationDefault(),
+  projectId
+});
+
+const account = await getAuth().getUserByEmail(email);
+
+if (!account.emailVerified) {
+  throw new Error("Refusing to change super-admin access for an unverified Firebase email.");
+}
+
+const nextClaims = {
+  ...(account.customClaims ?? {})
+};
+
+if (action === "grant") {
+  nextClaims.superAdmin = true;
+} else {
+  delete nextClaims.superAdmin;
+}
+
+await getAuth().setCustomUserClaims(account.uid, nextClaims);
+await getFirestore().collection("systemLogs").add({
+  service: "readnest-admin",
+  environment: projectId,
+  eventName: action === "grant" ? "super_admin_granted" : "super_admin_revoked",
+  severity: "info",
+  message: `Super-admin QA access ${action === "grant" ? "granted" : "revoked"} for a verified Firebase identity.`,
+  resourceType: "users",
+  resourceId: account.uid,
+  metadata: {
+    email,
+    emailVerified: true
+  },
+  createdAt: FieldValue.serverTimestamp(),
+  createdBy: "github-actions-admin"
+});
+
+const verified = await getAuth().getUser(account.uid);
+const enabled = verified.customClaims?.superAdmin === true;
+
+if ((action === "grant") !== enabled) {
+  throw new Error("Firebase did not persist the requested super-admin claim state.");
+}
+
+console.log(JSON.stringify({
+  projectId,
+  uid: verified.uid,
+  email: verified.email,
+  emailVerified: verified.emailVerified,
+  superAdmin: enabled
+}));
