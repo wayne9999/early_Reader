@@ -989,7 +989,7 @@ function createStripeWebhook(runtime: BillingRuntime) {
   );
 }
 
-export const stripeWebhook = isProductionEnvironment ? createStripeWebhook(liveBillingRuntime) : undefined;
+export const stripeWebhook = createStripeWebhook(liveBillingRuntime);
 export const stripeWebhookTest = createStripeWebhook(testBillingRuntime);
 
 function createPortalFunction(runtime: BillingRuntime) {
@@ -1030,7 +1030,7 @@ function createPortalFunction(runtime: BillingRuntime) {
   );
 }
 
-export const createBillingPortalSession = isProductionEnvironment ? createPortalFunction(liveBillingRuntime) : undefined;
+export const createBillingPortalSession = createPortalFunction(liveBillingRuntime);
 export const createBillingPortalSessionTest = createPortalFunction(testBillingRuntime);
 
 function createCheckoutFunction(runtime: BillingRuntime) {
@@ -1166,7 +1166,7 @@ function createCheckoutFunction(runtime: BillingRuntime) {
   );
 }
 
-export const createCheckoutSession = isProductionEnvironment ? createCheckoutFunction(liveBillingRuntime) : undefined;
+export const createCheckoutSession = createCheckoutFunction(liveBillingRuntime);
 export const createCheckoutSessionTest = createCheckoutFunction(testBillingRuntime);
 
 /*
