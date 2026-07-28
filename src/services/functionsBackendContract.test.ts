@@ -36,6 +36,18 @@ describe("Firebase backend contract", () => {
     }
   });
 
+  it("always exposes live billing functions to Firebase manifest discovery", () => {
+    expect(functionsSource).toContain(
+      "export const stripeWebhook = createStripeWebhook(liveBillingRuntime);"
+    );
+    expect(functionsSource).toContain(
+      "export const createBillingPortalSession = createPortalFunction(liveBillingRuntime);"
+    );
+    expect(functionsSource).toContain(
+      "export const createCheckoutSession = createCheckoutFunction(liveBillingRuntime);"
+    );
+  });
+
   it("loads development Firebase web config from the isolated project instead of blank variables", () => {
     expect(developmentWebWorkflow).toContain("Load development Firebase web configuration");
     expect(developmentWebWorkflow).toContain("firebase.googleapis.com/v1beta1/projects/${FIREBASE_PROJECT_ID}/webApps");
