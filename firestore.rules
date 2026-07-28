@@ -14,8 +14,12 @@ service cloud.firestore {
       return get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role;
     }
 
+    function isSuperAdmin() {
+      return isSignedIn() && request.auth.token.superAdmin == true;
+    }
+
     function isAdmin() {
-      return isSignedIn() && userRole() == "admin";
+      return isSignedIn() && (isSuperAdmin() || userRole() == "admin");
     }
 
     function isTeacherAssignedTo(studentId) {
@@ -121,7 +125,7 @@ service cloud.firestore {
       allow read: if ownsUserDocument(teacherId);
       allow create: if ownsUserDocument(teacherId)
         && request.resource.data.uid == request.auth.uid
-        && userRole() == "teacher";
+        && (userRole() == "teacher" || isSuperAdmin());
       allow update: if ownsUserDocument(teacherId)
         && request.resource.data.uid == resource.data.uid
         && request.resource.data.activeStudentCount == resource.data.activeStudentCount
@@ -135,7 +139,7 @@ service cloud.firestore {
         && request.query.limit <= 12;
       allow create: if ownsUserDocument(teacherId)
         && request.resource.data.uid == request.auth.uid
-        && userRole() == "teacher";
+        && (userRole() == "teacher" || isSuperAdmin());
       allow update: if ownsUserDocument(teacherId)
         && request.resource.data.uid == resource.data.uid
         && request.resource.data.activeStudentCount == resource.data.activeStudentCount
@@ -184,7 +188,7 @@ service cloud.firestore {
       allow list: if isSignedIn()
         && request.query.limit <= 20;
       allow create: if isSignedIn()
-        && userRole() == "teacher"
+        && (userRole() == "teacher" || isSuperAdmin())
         && request.resource.data.teacherId == request.auth.uid
         && request.resource.data.status == "active"
         && request.resource.data.code is string
@@ -197,7 +201,7 @@ service cloud.firestore {
             && request.resource.data.status in ["active", "revoked", "expired"]
           )
           || (
-            userRole() == "student"
+            (userRole() == "student" || isSuperAdmin())
             && resource.data.status == "active"
             && request.resource.data.teacherId == resource.data.teacherId
             && request.resource.data.status == "accepted"
@@ -297,7 +301,7 @@ service cloud.firestore {
       allow read: if isSignedIn()
         && (userRole() == "admin" || isClassroomMember(classroomId));
       allow create: if isSignedIn()
-        && userRole() == "teacher"
+        && (userRole() == "teacher" || isSuperAdmin())
         && request.resource.data.teacherIds.hasOnly([request.auth.uid]);
       allow update: if isSignedIn()
         && (

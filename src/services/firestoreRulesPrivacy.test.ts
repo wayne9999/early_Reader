@@ -4,6 +4,12 @@ import { describe, expect, it } from "vitest";
 const rules = readFileSync("firestore.rules", "utf8");
 
 describe("firestore privacy rules", () => {
+  it("recognizes the server-issued super admin claim without trusting an email address", () => {
+    expect(rules).toContain("function isSuperAdmin()");
+    expect(rules).toContain("request.auth.token.superAdmin == true");
+    expect(rules).not.toContain("waynebaker19@gmail.com");
+  });
+
   it("keeps full teacher profiles private to the owning teacher", () => {
     expect(rules).toContain("match /teacherProfiles/{teacherId}");
     expect(rules).toContain("allow read: if ownsUserDocument(teacherId);");

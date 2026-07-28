@@ -104,6 +104,7 @@ export type AppUser = {
   email?: string;
   picture?: string;
   provider?: string;
+  isSuperAdmin?: boolean;
 };
 
 export type EmailAuthInput = {
@@ -116,6 +117,7 @@ export type EmailAuthInput = {
 export type UserProfile = {
   uid: string;
   role: UserRole;
+  isSuperAdmin?: boolean;
   signupPath?: SignupPath;
   displayName: string;
   email: string | null;

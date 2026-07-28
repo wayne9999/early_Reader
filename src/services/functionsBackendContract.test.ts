@@ -2,8 +2,49 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
 const functionsSource = readFileSync("functions/src/index.ts", "utf8");
+const superAdminScript = readFileSync("functions/scripts/set-super-admin.mjs", "utf8");
+const developmentDeployWorkflow = readFileSync(".github/workflows/deploy-firebase.yml", "utf8");
+const productionDeployWorkflow = readFileSync(".github/workflows/deploy-production-backend.yml", "utf8");
+const developmentWebWorkflow = readFileSync(".github/workflows/deploy-pages.yml", "utf8");
 
 describe("Firebase backend contract", () => {
+  it("uses the server-issued super admin claim for elevated backend operations", () => {
+    expect(functionsSource).toContain("function hasSuperAdminClaim");
+    expect(functionsSource).toContain("token?.superAdmin === true");
+  });
+
+  it("provisions super admins only through verified Firebase identities", () => {
+    expect(superAdminScript).toContain("getUserByEmail");
+    expect(superAdminScript).toContain("READNEST_SUPER_ADMIN_CREATE_MISSING");
+    expect(superAdminScript).toContain("account.emailVerified");
+    expect(superAdminScript).toContain("setCustomUserClaims");
+    expect(superAdminScript).not.toContain("sk_");
+    expect(superAdminScript).not.toContain("private_key");
+  });
+
+  it("bootstraps a missing QA profile without replacing an existing profile", () => {
+    expect(superAdminScript).toContain('db.collection("users").doc(account.uid)');
+    expect(superAdminScript).toContain('action === "grant" && !profileSnapshot.exists');
+    expect(superAdminScript).toContain('role: "admin"');
+    expect(superAdminScript).not.toContain("profileRef.set({\n    ...profileSnapshot");
+  });
+
+  it("deploys every callable whose authorization recognizes super admin access", () => {
+    for (const workflow of [developmentDeployWorkflow, productionDeployWorkflow]) {
+      expect(workflow).toContain("functions:acceptTeacherInvite");
+      expect(workflow).toContain("functions:fulfillDataDeletion");
+    }
+  });
+
+  it("loads development Firebase web config from the isolated project instead of blank variables", () => {
+    expect(developmentWebWorkflow).toContain("Load development Firebase web configuration");
+    expect(developmentWebWorkflow).toContain("firebase.googleapis.com/v1beta1/projects/${FIREBASE_PROJECT_ID}/webApps");
+    expect(developmentWebWorkflow).toContain('"ReadNest Development Web"');
+    expect(developmentWebWorkflow).toContain('${app_name}/config');
+    expect(developmentWebWorkflow).toContain('echo "VITE_FIREBASE_API_KEY=');
+    expect(developmentWebWorkflow).not.toContain("VITE_FIREBASE_API_KEY: ${{ vars.DEV_VITE_FIREBASE_API_KEY }}");
+  });
+
   it("enforces App Check by default in production", () => {
     expect(functionsSource).toContain("const enforceAppCheck = process.env.READNEST_ENFORCE_APP_CHECK");
     expect(functionsSource).toContain(": isProductionEnvironment;");
@@ -36,7 +77,7 @@ describe("Firebase backend contract", () => {
   describe("fulfillDataDeletion", () => {
     it("is exposed as an admin-only callable", () => {
       expect(functionsSource).toContain("export const fulfillDataDeletion = onCall(");
-      expect(functionsSource).toContain('requesterDoc.data()?.role !== "admin"');
+      expect(functionsSource).toContain('requesterDoc.data()?.role !== "admin" && !hasSuperAdminClaim(request)');
     });
 
     it("requires explicit confirmation of the target user id", () => {
