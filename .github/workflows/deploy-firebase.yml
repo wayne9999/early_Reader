@@ -153,6 +153,20 @@ jobs:
             echo "ELEVENLABS_MODEL_ID=${ELEVENLABS_MODEL_ID:-eleven_multilingual_v2}"
           } > .env
 
+      - name: Ensure disabled live Stripe secret placeholders
+        if: ${{ inputs.target == 'functions' || inputs.target == 'all' }}
+        shell: bash
+        run: |
+          for secret_name in STRIPE_LIVE_SECRET_KEY STRIPE_LIVE_WEBHOOK_SECRET; do
+            if ! gcloud secrets describe "$secret_name" --project "$FIREBASE_PROJECT_ID" >/dev/null 2>&1; then
+              printf '%s' 'disabled_in_development' |
+                firebase functions:secrets:set "$secret_name" \
+                  --project "$FIREBASE_PROJECT_ID" \
+                  --data-file - \
+                  --non-interactive
+            fi
+          done
+
       - name: Sync Stripe secret
         if: ${{ inputs.sync_secrets && (inputs.target == 'functions' || inputs.target == 'all') && env.STRIPE_SECRET_KEY != '' }}
         run: printf '%s' "$STRIPE_SECRET_KEY" | firebase functions:secrets:set STRIPE_SECRET_KEY --project "$FIREBASE_PROJECT_ID" --data-file - --non-interactive
