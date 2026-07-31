@@ -1,0 +1,125 @@
+name: Register Mobile Apps (Production Firebase)
+
+# One-shot utility: registers the Android + iOS mobile apps in the PRODUCTION
+# Firebase project (readnest-f9c67) using the prod service account, then
+# uploads the client config files (google-services.json /
+# GoogleService-Info.plist) as a build artifact. These are client-side configs
+# (not secrets), but the artifact is still private to the repo.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  register:
+    runs-on: ubuntu-latest
+    env:
+      FIREBASE_PROJECT_ID: readnest-f9c67
+      ANDROID_PACKAGE: com.readnest.app
+      IOS_BUNDLE_ID: com.readnest.app
+    steps:
+      - name: Authenticate to production Google Cloud
+        uses: google-github-actions/auth@v2
+        with:
+          credentials_json: ${{ secrets.READNEST_FIREBASE_SERVICE_ACCOUNT }}
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install google-auth-library
+        run: npm install google-auth-library@10.7.0
+
+      - name: Register apps and fetch configs
+        run: |
+          node <<'EOF'
+          const { GoogleAuth } = require("google-auth-library");
+          const fs = require("fs");
+          const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+          const PROJECT = process.env.FIREBASE_PROJECT_ID;
+          const PKG = process.env.ANDROID_PACKAGE;
+          const BUNDLE = process.env.IOS_BUNDLE_ID;
+          const API = "https://firebase.googleapis.com/v1beta1";
+
+          (async () => {
+            const auth = new GoogleAuth({
+              scopes: [
+                "https://www.googleapis.com/auth/cloud-platform",
+                "https://www.googleapis.com/auth/firebase"
+              ]
+            });
+            const client = await auth.getClient();
+
+            async function poll(opName) {
+              for (let i = 0; i < 30; i++) {
+                const r = await client.request({ url: `${API}/${opName}` });
+                if (r.data.done) return r.data;
+                await sleep(2000);
+              }
+              throw new Error("operation timeout: " + opName);
+            }
+
+            async function ensureApp(kind, listUrl, createBody, matchFn) {
+              const list = await client.request({ url: listUrl });
+              const existing = (list.data.apps || []).find(matchFn);
+              if (existing) {
+                console.log(`${kind} app already exists: ${existing.appId}`);
+                return existing.appId;
+              }
+              const op = await client.request({
+                method: "POST",
+                url: listUrl,
+                data: createBody
+              });
+              const done = await poll(op.data.name);
+              if (done.error) throw new Error(JSON.stringify(done.error));
+              console.log(`${kind} app created: ${done.response.appId}`);
+              return done.response.appId;
+            }
+
+            const androidId = await ensureApp(
+              "Android",
+              `${API}/projects/${PROJECT}/androidApps`,
+              { packageName: PKG, displayName: "ReadNest" },
+              (a) => a.packageName === PKG
+            );
+            const iosId = await ensureApp(
+              "iOS",
+              `${API}/projects/${PROJECT}/iosApps`,
+              { bundleId: BUNDLE, displayName: "ReadNest" },
+              (a) => a.bundleId === BUNDLE
+            );
+
+            const aCfg = await client.request({
+              url: `${API}/projects/-/androidApps/${androidId}/config`
+            });
+            fs.writeFileSync(
+              "google-services.json",
+              Buffer.from(aCfg.data.configFileContents, "base64")
+            );
+            const iCfg = await client.request({
+              url: `${API}/projects/-/iosApps/${iosId}/config`
+            });
+            fs.writeFileSync(
+              "GoogleService-Info.plist",
+              Buffer.from(iCfg.data.configFileContents, "base64")
+            );
+            console.log("Config files written.");
+          })().catch((e) => {
+            console.error(e.response?.data ?? e);
+            process.exit(1);
+          });
+          EOF
+
+      - name: Upload config artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: prod-mobile-firebase-config
+          path: |
+            google-services.json
+            GoogleService-Info.plist
+          retention-days: 7
